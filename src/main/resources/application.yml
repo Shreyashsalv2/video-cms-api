@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: video-cms-api
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/videocms?createDatabaseIfNotExist=true}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    hibernate:
+      ddl-auto: update          # tables are created and updated from the entity classes
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin123}       # demo default; set ADMIN_PASSWORD in any real deployment
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-this-is-only-a-dev-secret}
+    ttl-minutes: 60
+  demo-data: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

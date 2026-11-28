@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+    branches-ignore: [ci-output]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    name: Build, unit + integration tests on MySQL, Docker image
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: videocms
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/videocms
+      DB_USER: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and run all tests (JUnit 5, Mockito, MockMvc against MySQL)
+        run: mvn -B verify
+      - name: Build the Docker image
+        run: docker build -t video-cms-api .
+      - name: Publish the OpenAPI spec to the ci-output branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cp target/openapi.json /tmp/openapi.json
+          mkdir -p /tmp/reports && cp target/surefire-reports/*.txt /tmp/reports/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan ci-output
+          git rm -rfq .
+          cp /tmp/openapi.json openapi.json && cp -r /tmp/reports reports
+          git add openapi.json reports
+          git commit -q -m "CI outputs for ${GITHUB_SHA}"
+          git push -q -f origin ci-output
